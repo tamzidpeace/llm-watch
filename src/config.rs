@@ -13,6 +13,16 @@ use serde::{Deserialize, Serialize};
 pub struct Config {
     pub general: GeneralCfg,
     pub providers: ProvidersCfg,
+    pub window: WindowCfg,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WindowCfg {
+    /// Last saved top-left X coordinate of the overlay window (X11 root coordinates).
+    pub x: Option<i32>,
+    /// Last saved top-left Y coordinate of the overlay window (X11 root coordinates).
+    pub y: Option<i32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -69,6 +79,7 @@ impl Default for Config {
         Self {
             general: GeneralCfg::default(),
             providers: ProvidersCfg::default(),
+            window: WindowCfg::default(),
         }
     }
 }
@@ -176,6 +187,20 @@ mod tests {
         );
         assert_eq!(cfg.providers.selected, None);
         assert!(cfg.providers.tray_window.is_empty());
+        assert_eq!(cfg.window, WindowCfg::default());
+    }
+
+    #[test]
+    fn roundtrip_preserves_window_position() {
+        let path = tmpfile("window-pos");
+        let mut cfg = Config::default();
+        cfg.window.x = Some(1320);
+        cfg.window.y = Some(64);
+        cfg.save(&path).expect("save");
+        let loaded = Config::load(&path);
+        assert_eq!(loaded.window.x, Some(1320));
+        assert_eq!(loaded.window.y, Some(64));
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

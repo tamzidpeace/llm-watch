@@ -1023,6 +1023,7 @@ dependencies = [
  "gtk4",
  "ksni",
  "libadwaita",
+ "libc",
  "reqwest",
  "serde",
  "serde_json",

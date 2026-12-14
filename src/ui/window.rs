@@ -138,12 +138,6 @@ pub fn build(app: &adw::Application) -> OverlayWindowParts {
     window.set_application(Some(app));
     window.set_icon_name(Some("llm-watch"));
 
-    // Tray-resident behavior: closing keeps badge + pollers alive.
-    window.connect_close_request(|window| {
-        window.set_visible(false);
-        gtk::glib::Propagation::Stop
-    });
-
     OverlayWindowParts {
         window,
         tab_strip,

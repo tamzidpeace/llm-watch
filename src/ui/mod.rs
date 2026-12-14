@@ -7,6 +7,7 @@ use libadwaita as adw;
 
 pub mod cards;
 pub mod overview;
+pub mod position;
 pub mod provider_tab;
 pub mod quota;
 pub mod window;
@@ -253,6 +254,40 @@ pub struct Ui {
     ui_cmd_tx: std::sync::mpsc::Sender<UiCmd>,
     last_shown: Rc<Cell<Option<Instant>>>,
     suppress_blur_hide: Rc<Cell<bool>>,
+    saved_pos: Rc<Cell<Option<(i32, i32)>>>,
+    on_save_pos: Rc<dyn Fn(i32, i32)>,
+}
+
+fn capture_window_pos(
+    window: &adw::Window,
+    last_shown: &Cell<Option<Instant>>,
+    saved_pos: &Cell<Option<(i32, i32)>>,
+    on_save_pos: &dyn Fn(i32, i32),
+) {
+    let settled = last_shown
+        .get()
+        .is_none_or(|t| t.elapsed() >= Duration::from_millis(120));
+    if !settled {
+        return;
+    }
+    if let Some((x, y)) = position::read_window_pos(window) {
+        if saved_pos.get() != Some((x, y)) {
+            saved_pos.set(Some((x, y)));
+            on_save_pos(x, y);
+        }
+    }
+}
+
+fn hide_overlay_window(
+    window: &adw::Window,
+    last_shown: &Cell<Option<Instant>>,
+    suppress_blur_hide: &Cell<bool>,
+    saved_pos: &Cell<Option<(i32, i32)>>,
+    on_save_pos: &dyn Fn(i32, i32),
+) {
+    capture_window_pos(window, last_shown, saved_pos, on_save_pos);
+    suppress_blur_hide.set(false);
+    window.set_visible(false);
 }
 
 impl Ui {
@@ -262,6 +297,7 @@ impl Ui {
         settings_env: Option<crate::settings::SettingsEnv>,
         cmd_tx: tokio::sync::mpsc::UnboundedSender<PollerCmd>,
         ui_cmd_tx: std::sync::mpsc::Sender<UiCmd>,
+        on_save_pos: Rc<dyn Fn(i32, i32)>,
     ) -> Self {
         load_css();
         let window::OverlayWindowParts {
@@ -275,10 +311,43 @@ impl Ui {
 
         let last_shown: Rc<Cell<Option<Instant>>> = Rc::new(Cell::new(None));
         let suppress_blur_hide: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+        let initial_pos = match (cfg.window.x, cfg.window.y) {
+            (Some(x), Some(y)) => Some((x, y)),
+            _ => None,
+        };
+        let saved_pos: Rc<Cell<Option<(i32, i32)>>> = Rc::new(Cell::new(initial_pos));
         let tab_buttons: Rc<RefCell<BTreeMap<String, TabButtonEntry>>> =
             Rc::new(RefCell::new(BTreeMap::new()));
 
-        // Capture pointer presses on the window so Wayland compositor move/resize
+        let pos_on_map = Rc::clone(&saved_pos);
+        window.connect_map(move |w| {
+            let target = position::target_position(w, pos_on_map.get());
+            position::move_window(w, target.0, target.1);
+            let w_idle = w.clone();
+            gtk::glib::idle_add_local_once(move || {
+                if w_idle.is_visible() {
+                    position::move_window(&w_idle, target.0, target.1);
+                }
+            });
+        });
+
+        // Tray-resident behavior: closing saves position and hides without exiting.
+        let shown_for_close = Rc::clone(&last_shown);
+        let suppress_for_close = Rc::clone(&suppress_blur_hide);
+        let pos_for_close = Rc::clone(&saved_pos);
+        let save_for_close = Rc::clone(&on_save_pos);
+        window.connect_close_request(move |w| {
+            hide_overlay_window(
+                w,
+                &shown_for_close,
+                &suppress_for_close,
+                &pos_for_close,
+                save_for_close.as_ref(),
+            );
+            gtk::glib::Propagation::Stop
+        });
+
+        // Capture pointer presses on the window so compositor move/resize
         // grabs (which drop `is-active` cleanly on press/cancel) don't trigger auto-dismiss.
         let click_guard = gtk::GestureClick::builder()
             .button(0)
@@ -294,13 +363,16 @@ impl Ui {
         });
         window.add_controller(click_guard);
 
-        // Auto-dismiss overlay when focus leaves (with 250ms Wayland spawn grace
+        // Auto-dismiss overlay when focus leaves (with 250ms spawn grace
         // and suppression while a pointer/compositor move/resize grab is active).
         let shown_for_focus = Rc::clone(&last_shown);
         let suppress_for_focus = Rc::clone(&suppress_blur_hide);
+        let pos_for_focus = Rc::clone(&saved_pos);
+        let save_for_focus = Rc::clone(&on_save_pos);
         window.connect_is_active_notify(move |w| {
             if w.is_active() {
                 suppress_for_focus.set(false);
+                capture_window_pos(w, &shown_for_focus, &pos_for_focus, save_for_focus.as_ref());
                 return;
             }
             if w.is_visible() {
@@ -312,7 +384,13 @@ impl Ui {
                     .map(|t| t.elapsed() < Duration::from_millis(250))
                     .unwrap_or(false);
                 if !recent {
-                    w.set_visible(false);
+                    hide_overlay_window(
+                        w,
+                        &shown_for_focus,
+                        &suppress_for_focus,
+                        &pos_for_focus,
+                        save_for_focus.as_ref(),
+                    );
                 }
             }
         });
@@ -330,7 +408,17 @@ impl Ui {
         });
 
         let app_for_quit = app.clone();
+        let win_for_quit = window.clone();
+        let shown_for_quit = Rc::clone(&last_shown);
+        let pos_for_quit = Rc::clone(&saved_pos);
+        let save_for_quit = Rc::clone(&on_save_pos);
         quit_btn.connect_clicked(move |_| {
+            capture_window_pos(
+                &win_for_quit,
+                &shown_for_quit,
+                &pos_for_quit,
+                save_for_quit.as_ref(),
+            );
             app_for_quit.quit();
         });
 
@@ -378,6 +466,8 @@ impl Ui {
             ui_cmd_tx,
             last_shown,
             suppress_blur_hide: Rc::clone(&suppress_blur_hide),
+            saved_pos: Rc::clone(&saved_pos),
+            on_save_pos: Rc::clone(&on_save_pos),
         };
 
         for p in &cfg.providers.enabled {
@@ -402,11 +492,19 @@ impl Ui {
         let btns_for_key = tab_buttons;
         let win_for_key = window.clone();
         let app_for_key = app.clone();
-        let suppress_for_key = Rc::clone(&suppress_blur_hide);
+        let shown_for_key = Rc::clone(&ui.last_shown);
+        let suppress_for_key = Rc::clone(&ui.suppress_blur_hide);
+        let pos_for_key = Rc::clone(&ui.saved_pos);
+        let save_for_key = Rc::clone(&ui.on_save_pos);
         key_ctrl.connect_key_pressed(move |_, key, _keycode, state| {
             if key == gtk::gdk::Key::Escape {
-                suppress_for_key.set(false);
-                win_for_key.set_visible(false);
+                hide_overlay_window(
+                    &win_for_key,
+                    &shown_for_key,
+                    &suppress_for_key,
+                    &pos_for_key,
+                    save_for_key.as_ref(),
+                );
                 return gtk::glib::Propagation::Stop;
             }
             if state.contains(gtk::gdk::ModifierType::CONTROL_MASK) {
@@ -420,6 +518,12 @@ impl Ui {
                         return gtk::glib::Propagation::Stop;
                     }
                     gtk::gdk::Key::q | gtk::gdk::Key::Q => {
+                        capture_window_pos(
+                            &win_for_key,
+                            &shown_for_key,
+                            &pos_for_key,
+                            save_for_key.as_ref(),
+                        );
                         app_for_key.quit();
                         return gtk::glib::Propagation::Stop;
                     }
@@ -533,15 +637,42 @@ impl Ui {
         }
     }
 
+    pub fn save_position(&self) {
+        capture_window_pos(
+            &self.window,
+            &self.last_shown,
+            &self.saved_pos,
+            self.on_save_pos.as_ref(),
+        );
+    }
+
     pub fn show(&self) {
         self.suppress_blur_hide.set(false);
-        self.last_shown.set(Some(Instant::now()));
+        let already_visible = self.window.is_visible();
+        if !already_visible {
+            self.last_shown.set(Some(Instant::now()));
+        }
         self.window.present();
+        if !already_visible {
+            let target = position::target_position(&self.window, self.saved_pos.get());
+            position::move_window(&self.window, target.0, target.1);
+            let w = self.window.clone();
+            gtk::glib::idle_add_local_once(move || {
+                if w.is_visible() {
+                    position::move_window(&w, target.0, target.1);
+                }
+            });
+        }
     }
 
     pub fn hide(&self) {
-        self.suppress_blur_hide.set(false);
-        self.window.set_visible(false);
+        hide_overlay_window(
+            &self.window,
+            &self.last_shown,
+            &self.suppress_blur_hide,
+            &self.saved_pos,
+            self.on_save_pos.as_ref(),
+        );
     }
 
     pub fn toggle(&self) {

@@ -13,6 +13,7 @@ pub enum TrayCmd {
     RefreshAll,
     Quit,
     SelectProvider(Option<String>),
+    WatcherOnline,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -21,6 +22,7 @@ pub struct TrayState {
     pub selected_provider: Option<String>,
     pub left: Option<u8>,
     pub used: Option<f64>,
+    pub label_nudge: bool,
     pub tooltip_desc: String,
     /// `(provider_id, display_name, formatted_status)`
     pub summaries: Vec<(String, String, String)>,
@@ -33,6 +35,7 @@ pub struct TrayService {
     pub selected_provider: Option<String>,
     pub left: Option<u8>,
     pub used: Option<f64>,
+    pub label_nudge: bool,
     pub tooltip_desc: String,
     pub summaries: Vec<(String, String, String)>,
 }
@@ -47,10 +50,19 @@ impl ksni::Tray for TrayService {
     }
 
     fn x_ayatana_label(&self) -> String {
-        match self.left {
+        let base = match self.left {
             Some(l) => format!("{l}%"),
             None => "–".into(),
+        };
+        if self.label_nudge {
+            format!("{base}\u{200B}")
+        } else {
+            base
         }
+    }
+
+    fn watcher_online(&self) {
+        let _ = self.cmd_tx.send(TrayCmd::WatcherOnline);
     }
 
     fn x_ayatana_label_guide(&self) -> String {
@@ -238,10 +250,16 @@ mod tests {
             selected_provider: Some("zai".into()),
             left: Some(85),
             used: Some(15.0),
+            label_nudge: false,
             tooltip_desc: "z.ai / GLM: 85% left".into(),
             summaries: vec![("zai".into(), "z.ai / GLM".into(), "85% left".into())],
         };
         assert_eq!(svc.x_ayatana_label(), "85%");
+        svc.label_nudge = true;
+        let nudged = svc.x_ayatana_label();
+        assert_ne!(nudged, "85%");
+        assert_eq!(nudged.trim_end_matches('\u{200B}'), "85%");
+        svc.label_nudge = false;
         assert_eq!(svc.x_ayatana_label_guide(), "100%");
         let menu = svc.menu();
         let labels: Vec<String> = menu
@@ -256,5 +274,9 @@ mod tests {
 
         svc.left = None;
         assert_eq!(svc.x_ayatana_label(), "–");
+        svc.label_nudge = true;
+        let nudged_empty = svc.x_ayatana_label();
+        assert_ne!(nudged_empty, "–");
+        assert_eq!(nudged_empty.trim_end_matches('\u{200B}'), "–");
     }
 }
