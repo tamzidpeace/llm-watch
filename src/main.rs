@@ -55,6 +55,7 @@ fn main() -> glib::ExitCode {
         )
         .init();
 
+    ui::position::prefer_x11_backend();
     adw::init().expect("libadwaita init");
 
     let args: Vec<String> = std::env::args().collect();
@@ -144,12 +145,27 @@ fn main() -> glib::ExitCode {
             config_path: config_path(),
             autostart_dir: home_dir().join(".config/autostart"),
         };
+        let cfg_for_pos = Rc::clone(&cfg);
+        let on_save_pos: Rc<dyn Fn(i32, i32)> = Rc::new(move |x: i32, y: i32| {
+            let mut c_ref = cfg_for_pos.borrow_mut();
+            if c_ref.window.x == Some(x) && c_ref.window.y == Some(y) {
+                return;
+            }
+            c_ref.window.x = Some(x);
+            c_ref.window.y = Some(y);
+            if !fake {
+                if let Err(e) = c_ref.save(&config_path()) {
+                    tracing::warn!(error = %e, "config save failed");
+                }
+            }
+        });
         let built_ui = ui::Ui::new(
             app,
             &cfg.borrow(),
             Some(settings_env),
             cmd_tx.clone(),
             ui_cmd_tx,
+            on_save_pos,
         );
         *ui_for_activate.borrow_mut() = Some(built_ui);
 
@@ -454,6 +470,9 @@ fn show_and_drain(ctx: DrainCtx) {
                         Some(std::time::Instant::now() + Duration::from_millis(600));
                 }
                 Ok(TrayCmd::Quit) => {
+                    if let Some(u) = ui.borrow().as_ref() {
+                        u.save_position();
+                    }
                     app.quit();
                 }
                 Err(_) => break,
