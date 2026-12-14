@@ -176,6 +176,7 @@ fn main() -> glib::ExitCode {
                     selected_provider: None,
                     left: None,
                     used: None,
+                    label_nudge: false,
                     tooltip_desc: "No live quota data".into(),
                     summaries: Vec::new(),
                 };
@@ -188,6 +189,7 @@ fn main() -> glib::ExitCode {
                                     s.selected_provider = st.selected_provider;
                                     s.left = st.left;
                                     s.used = st.used;
+                                    s.label_nudge = st.label_nudge;
                                     s.tooltip_desc = st.tooltip_desc;
                                     s.summaries = st.summaries;
                                 })
@@ -280,6 +282,7 @@ fn build_tray_state(store: &Store, cfg: &config::Config, now: chrono::DateTime<c
             selected_provider,
             left: metric.map(|m| m.0),
             used: metric.map(|m| m.1),
+            label_nudge: false,
             tooltip_desc,
             summaries,
         }
@@ -293,6 +296,7 @@ fn build_tray_state(store: &Store, cfg: &config::Config, now: chrono::DateTime<c
             selected_provider: None,
             left: best.as_ref().map(|b| b.1),
             used: best.as_ref().map(|b| b.2),
+            label_nudge: false,
             tooltip_desc,
             summaries,
         }
@@ -314,6 +318,10 @@ fn show_and_drain(ctx: DrainCtx) {
         app,
         fake,
     } = ctx;
+
+    let mut label_nudge = false;
+    let mut last_nudge = std::time::Instant::now();
+    let mut watcher_nudge_at: Option<std::time::Instant> = None;
 
     glib::timeout_add_local(Duration::from_millis(100), move || {
         let mut batch = false;
@@ -441,24 +449,43 @@ fn show_and_drain(ctx: DrainCtx) {
                 Ok(TrayCmd::RefreshAll) => {
                     let _ = cmd_tx.send(PollerCmd::Refresh(None));
                 }
+                Ok(TrayCmd::WatcherOnline) => {
+                    watcher_nudge_at =
+                        Some(std::time::Instant::now() + Duration::from_millis(600));
+                }
                 Ok(TrayCmd::Quit) => {
                     app.quit();
                 }
                 Err(_) => break,
             }
         }
-        if batch {
+        let now_inst = std::time::Instant::now();
+        let watcher_due = watcher_nudge_at.is_some_and(|at| now_inst >= at);
+        if watcher_due {
+            watcher_nudge_at = None;
+        }
+        let periodic_due = last_nudge.elapsed() >= Duration::from_secs(60);
+        let nudge_due = watcher_due || periodic_due;
+        if nudge_due {
+            label_nudge = !label_nudge;
+            last_nudge = now_inst;
+        }
+        if batch || nudge_due {
             let now = chrono::Utc::now();
             {
                 let mut u_ref = ui.borrow_mut();
                 let s_ref = store.borrow();
                 let c_ref = cfg.borrow();
-                if let Some(u) = u_ref.as_mut() {
-                    u.sync(&s_ref, now, &c_ref);
+                if batch {
+                    if let Some(u) = u_ref.as_mut() {
+                        u.sync(&s_ref, now, &c_ref);
+                    }
                 }
-                let _ = tray_upd_tx.send(build_tray_state(&s_ref, &c_ref, now));
+                let mut st = build_tray_state(&s_ref, &c_ref, now);
+                st.label_nudge = label_nudge;
+                let _ = tray_upd_tx.send(st);
             }
-            if !fake {
+            if batch && !fake {
                 let s_ref = store.borrow();
                 if let Err(e) = s_ref.save_cache(&cache) {
                     tracing::warn!(error = %e, "cache save failed");
