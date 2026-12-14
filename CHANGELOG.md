@@ -2,6 +2,14 @@
 
 All notable changes to **LLM Watch** (formerly **LLM Meter**) are documented in this file.
 
+## [v0.3.0-beta.1] - 2026-12-14
+
+### Added
+- **Persistent Overlay Window Position**: remembers the exact `(x, y)` position where you last placed the overlay window (saved under `[window]` in `~/.config/llm-watch/config.toml`), restores it across hide/reopen and restarts, defaults first-ever launch to top-right below the panel bar, and clamps safely onto active monitors if displays change.
+
+### Fixed
+- **Top-Bar Percentage Disappearing on GNOME Shell**: hooks `StatusNotifierWatcher` reconnects (`watcher_online`) and periodically nudges `XAyatanaLabel` with a zero-width space (`\u{200B}`) so `ubuntu-appindicators` re-attaches the top-bar percentage label whenever GNOME Shell/Clutter relayouts detach it.
+
 ## [v0.2.0-beta.5] - 2026-12-10
 
 ### Added

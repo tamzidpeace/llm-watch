@@ -1,6 +1,6 @@
 # Installation Guide
 
-This guide covers installing **LLM Watch (`v0.2.0-beta.5`)** on Linux desktops (tested on Ubuntu 24.04 GNOME 46, Wayland and X11).
+This guide covers installing **LLM Watch (`v0.3.0-beta.1`)** on Linux desktops (tested on Ubuntu 24.04 GNOME 46, Wayland and X11).
 
 ---
 
@@ -17,7 +17,7 @@ sudo apt update && sudo apt install -y libgtk-4-1 libadwaita-1-0
 ### 2. Download, verify, and install
 
 ```bash
-VERSION="v0.2.0-beta.5"
+VERSION="v0.3.0-beta.1"
 curl -LO "https://github.com/tamzidpeace/llm-watch/releases/download/${VERSION}/llm-watch-${VERSION}-linux-x86_64.tar.gz"
 curl -LO "https://github.com/tamzidpeace/llm-watch/releases/download/${VERSION}/SHA256SUMS.txt"
 

@@ -1,4 +1,4 @@
-# LLM Watch (`v0.2.0-beta.5`)
+# LLM Watch (`v0.3.0-beta.1`)
 
 A native Linux GTK4 / libadwaita AI usage & cost watch modeled after macOS [CodexBar](https://github.com/steipete/CodexBar) — built for GNOME / Wayland & X11 desktops, combining a borderless CodexBar-style popover overlay with a top-bar `[Logo] 85%` panel indicator.
 
@@ -14,11 +14,11 @@ Powered by a **hybrid engine**:
 |---|---|---|
 | ![Overview](docs/screenshots/overview.png) | ![Antigravity](docs/screenshots/antigravity.png) | ![z.ai / GLM](docs/screenshots/zai.png) |
 
-## Highlights (`v0.2.0-beta.5` Beta)
+## Highlights (`v0.3.0-beta.1` Beta)
 
-- **Top-Bar Panel Indicator (`[Logo] 85%`)** — Displays the active provider's vector logo + status dot and crisp `XAyatanaLabel` percentage (`85%`) in the GNOME top bar via StatusNotifierItem. Switching tabs (or clicking a provider in the top-bar menu) immediately updates the top-bar icon and percentage to match; `Overview` shows the tightest quota across enabled providers.
+- **Top-Bar Panel Indicator (`[Logo] 85%`)** — Displays the active provider's vector logo + status dot and resilient `XAyatanaLabel` percentage (`85%`) in the GNOME top bar via StatusNotifierItem (automatically recovers from GNOME AppIndicator relayout/watcher resets). Switching tabs (or clicking a provider in the top-bar menu) immediately updates the top-bar icon and percentage to match; `Overview` shows the tightest quota across enabled providers.
 - **Per-Provider Top Bar Metric Selector** — Pick **Auto** (tightest) or lock the top-bar readout to a specific quota window per provider (e.g., `5-hour`, `weekly`, `MCP`) right from each provider's **TOP BAR METRIC** selector; saved in `~/.config/llm-watch/config.toml`.
-- **Movable, Responsive Overlay Popover** — Borderless dark overlay (`368px` wide) with a top drag grip (`gtk::WindowHandle`) so you can drag-move it smoothly on Wayland/X11, content-adaptive height with vertical scrolling, outside-focus auto-dismiss, and pinned `Refresh` / `Settings…` / `Quit` footer rows.
+- **Movable, Position-Persistent Overlay Popover** — Borderless dark overlay (`368px` wide) with a top drag grip (`gtk::WindowHandle`) that remembers and restores its last screen position across hide/reopen and restarts (defaulting to top-right below the panel bar on first launch), content-adaptive height with vertical scrolling, outside-focus auto-dismiss, and pinned `Refresh` / `Settings…` / `Quit` footer rows.
 - **Wrapped 3–4 Column Tab Grid** — Icon-above-label tabs (`Overview` + enabled providers with colored accent underlines) wrap cleanly into rows of 3–4 columns instead of horizontal scrolling.
 - **Cairo Vector Logos** — Custom crisp vector icons for all 9 curated providers plus `Overview` and `Settings`.
 - **Token & AI Cost Radar** — 30-Day Overview (`Est. Spend` + `Tokens`), clickable provider cards, `Today` / `30d` / `30d tokens` / `Requests` grid, interactive 24h hourly & 30d daily bar charts with hover readouts, rolling `Recent windows`, per-model breakdowns, and `Projects · 30d`.
@@ -29,15 +29,15 @@ Powered by a **hybrid engine**:
 
 ### Option A: Pre-built Linux x86\_64 Binary (Recommended)
 
-Download the latest beta tarball from [GitHub Releases](https://github.com/tamzidpeace/llm-watch/releases/tag/v0.2.0-beta.5):
+Download the latest beta tarball from [GitHub Releases](https://github.com/tamzidpeace/llm-watch/releases/tag/v0.3.0-beta.1):
 
 ```bash
-curl -LO https://github.com/tamzidpeace/llm-watch/releases/download/v0.2.0-beta.5/llm-watch-v0.2.0-beta.5-linux-x86_64.tar.gz
-curl -LO https://github.com/tamzidpeace/llm-watch/releases/download/v0.2.0-beta.5/SHA256SUMS.txt
+curl -LO https://github.com/tamzidpeace/llm-watch/releases/download/v0.3.0-beta.1/llm-watch-v0.3.0-beta.1-linux-x86_64.tar.gz
+curl -LO https://github.com/tamzidpeace/llm-watch/releases/download/v0.3.0-beta.1/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt
 
-tar -xzf llm-watch-v0.2.0-beta.5-linux-x86_64.tar.gz
-cd llm-watch-v0.2.0-beta.5-linux-x86_64
+tar -xzf llm-watch-v0.3.0-beta.1-linux-x86_64.tar.gz
+cd llm-watch-v0.3.0-beta.1-linux-x86_64
 ./install.sh
 ```
 
@@ -84,7 +84,7 @@ Detailed per-provider setup and metrics live in [docs/PROVIDERS.md](docs/PROVIDE
 - [Providers Guide](docs/PROVIDERS.md) — Core & popular provider setup, native vs CLI engine, available charts
 - [Configuration Reference](docs/CONFIGURATION.md) — `config.toml`, `secrets.toml` (`0600`), cache, CLI flags, shortcuts
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — AppIndicator icon/label checks, Wayland behavior, `codexbar diagnose`
-- [Changelog](CHANGELOG.md) — Release history (`v0.2.0-beta.5`, `v0.2.0-beta.4`, `v0.2.0-beta.3`, `v0.2.0-beta.2`, `v0.2.0-beta.1`, `v0.1.0`)
+- [Changelog](CHANGELOG.md) — Release history (`v0.3.0-beta.1`, `v0.2.0-beta.5`, `v0.2.0-beta.4`, `v0.2.0-beta.3`, `v0.2.0-beta.2`, `v0.2.0-beta.1`, `v0.1.0`)
 - [Architecture & CodexBar Deep Dive](REPORT.md)
 
 ## Development
