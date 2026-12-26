@@ -299,12 +299,20 @@
       background: var(--adw-blue);
       color: #ffffff;
     }
-    .popover-shot {
+    .popover-scroll {
       width: 100%;
-      max-width: 380px;
+      max-width: 396px;
+      height: 540px;
+      overflow-y: auto;
       border-radius: 14px;
       border: 1px solid var(--adw-border-hi);
       box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+      background: var(--adw-window);
+    }
+    .popover-shot {
+      width: 100%;
+      height: auto;
+      display: block;
     }
     .stage-caption {
       font-family: var(--font-mono);
@@ -567,7 +575,9 @@
               <button class="s-tab" role="tab" aria-selected="false" data-screen="antigravity">Antigravity</button>
               <button class="s-tab" role="tab" aria-selected="false" data-screen="zai">z.ai / GLM</button>
             </div>
-            <img class="popover-shot" id="screen-img" src="assets/overview.png" alt="LLM Watch Overview popover showing 30-day estimated spend, tokens, and provider quota bars" />
+            <div class="popover-scroll">
+              <img class="popover-shot" id="screen-img" src="assets/overview.png" alt="LLM Watch Overview popover showing 30-day estimated spend, tokens, and provider quota bars" />
+            </div>
             <div class="stage-caption" id="screen-cap">Overview — 30-day Est. Spend &amp; tightest active quota across enabled providers</div>
           </div>
         </div>
