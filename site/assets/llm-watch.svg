@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171b28"/>
+      <stop offset="100%" stop-color="#1f1b36"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="28" y1="88" x2="100" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="52%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian/indigo squircle base with subtle inner rim -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)"/>
+  <rect x="9" y="9" width="110" height="110" rx="27" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Circular track + 270° emerald-cyan-indigo quota gauge arc -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="10"/>
+  <path d="M 38.54 89.46 A 36 36 0 1 1 89.46 89.46"
+        fill="none" stroke="url(#arc)" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Subtle pace-marker tick on the arc -->
+  <line x1="87.8" y1="47.4" x2="99.2" y2="39.3" stroke="#0f121d" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="87.8" y1="47.4" x2="99.2" y2="39.3" stroke="#ffffff" stroke-opacity="0.92" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Centered crisp 4-point AI sparkle emblem -->
+  <path d="M 64 46 C 65.5 57.5, 70.5 62.5, 82 64 C 70.5 65.5, 65.5 70.5, 64 82 C 62.5 70.5, 57.5 65.5, 46 64 C 57.5 62.5, 62.5 57.5, 64 46 Z"
+        fill="#f8fafc"/>
+</svg>
